@@ -18,7 +18,10 @@ INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) VA
     (401, 'CB-1001', 'Blank Circuit Board', 'Acme', 5, 50, 1),
     (402, 'MC-2001', 'Controller Chip', 'Nexa', 12, 40, 2),
     (403, 'PK-3001', 'Anti-Static Bag', 'ClearPack', 1, 200, 3),
-    (404, 'MC-2002', 'Sensor Module', 'Nexa', 18, 25, 2),
+    (404, 'MC-2002', 'Sensor Module', 'Nexa', 18, 25, 2);
+
+-- Negative Cost to test constraint
+INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) VALUES
     (405, 'XX-0001', 'Bad Cost Product', 'Acme', -5, 10, 1);
     
 
@@ -47,7 +50,10 @@ INSERT INTO STORAGE (pid, wid, aisle, shelf, qty_on_hand) VALUES
     (401, 2, 'B', '1', 30),
     (402, 1, 'A', '5', 22),
     (403, 2, 'B', '4', 350),
-    (404, 1, 'C', '2', 10),
+    (404, 1, 'C', '2', 10);
+
+-- Negative Quantity to test constraint
+INSERT INTO STORAGE (pid, wid, aisle, shelf, qty_on_hand) VALUES
     (403, 1, 'D', '1', -5);
 
 INSERT INTO STOCKAUDIT (id, audit_date, status, wid) VALUES
