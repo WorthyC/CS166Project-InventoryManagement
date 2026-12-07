@@ -20,8 +20,8 @@ CREATE TABLE PRODUCT (
     sku text NOT NULL,
     name text NOT NULL,
     brand text,
-    unit_cost int NOT NULL,
-    reorder_threshold int NOT NULL,
+    unit_cost int NOT NULL CONSTRAINT negative_unit_cost CHECK (unit_cost >= 0),
+    reorder_threshold int NOT NULL CONSTRAINT negative_reorder CHECK (reorder_threshold >= 0),
     cid int NOT NULL REFERENCES CATEGORY(id)
 );
 
@@ -80,7 +80,7 @@ CREATE TABLE STORAGE (
     wid int NOT NULL REFERENCES WAREHOUSE(id),
     aisle text,
     shelf text,
-    qty_on_hand int NOT NULL,
+    qty_on_hand int NOT NULL CONSTRAINT negative_qty CHECK (qty_on_hand >= 0),
     PRIMARY KEY (pid, wid)
 );
 
