@@ -17,7 +17,7 @@ CREATE TABLE CATEGORY (
 
 CREATE TABLE PRODUCT (
     id int PRIMARY KEY,
-    sku text NOT NULL,
+    sku text NOT NULL CONSTRAINT unique_sku UNIQUE,
     name text NOT NULL,
     brand text,
     unit_cost int NOT NULL CONSTRAINT negative_unit_cost CHECK (unit_cost >= 0),
@@ -29,7 +29,7 @@ CREATE TABLE SUPPLIER (
     id int PRIMARY KEY,
     name text NOT NULL,
     contact_name text,
-    email text NOT NULL,
+    email text NOT NULL CONSTRAINT unique_supplier_email UNIQUE,
     phone text
 );
 
