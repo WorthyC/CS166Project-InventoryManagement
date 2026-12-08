@@ -19,7 +19,9 @@ cs166_psql $DB_NAME < sampleData.sql
 # cp -a *.dat $PGDATA/
 
 if [ "$1" = "--with-tests" ]; then
-    echo "running invalid-data tests (errors below are EXPECTED) ..."
+    echo "=========================================================="
+    echo "Running Invalid Data Tests (errors below are EXPECTED)"
+    echo "=========================================================="
     cs166_psql $DB_NAME < invalidTests.sql
 fi
 
