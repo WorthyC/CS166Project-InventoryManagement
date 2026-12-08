@@ -269,17 +269,15 @@ public class EmbeddedSQL {
    static final String[] STATUS = {"Pending", "Ordered", "Partially Received", "Received", "Cancelled"};
 
    // Runs INSERT / UPDATE / DELETE. Returns how many rows were changed.
-   public int update(String sql) throws SQLException {
-      Statement stmt = _connection.createStatement();
-      int rowsChanged = stmt.executeUpdate(sql);
+   public int update(PreparedStatement stmt) throws SQLException {
+      int rowsChanged = stmt.executeUpdate();
       stmt.close();
       return rowsChanged;
    }
 
    // Runs a SELECT and prints the results. Returns how many rows were found.
-   public int query(String sql) throws SQLException {
-   Statement stmt = _connection.createStatement();
-   ResultSet rs = stmt.executeQuery(sql);
+   public int query(PreparedStatement stmt) throws SQLException {
+   ResultSet rs = stmt.executeQuery();
 
    ResultSetMetaData meta = rs.getMetaData();
    int numCols = meta.getColumnCount();
@@ -323,9 +321,8 @@ public class EmbeddedSQL {
 }
 
    // Runs a SELECT and returns the first column of the first row (null if no rows).
-   public String one(String sql) throws SQLException {
-      Statement stmt = _connection.createStatement();
-      ResultSet rs = stmt.executeQuery(sql);
+   public String one(PreparedStatement stmt) throws SQLException {
+      ResultSet rs = stmt.executeQuery();
       String result = null;
       if (rs.next()) {
          result = rs.getString(1);
@@ -334,9 +331,9 @@ public class EmbeddedSQL {
       return result;
    }
 
-   // New products get their id = largest id + 1.
+   // New entries get their id = largest id + 1.
    public int nextId(String table) throws SQLException {
-      String next = one("SELECT COALESCE(MAX(id), 0) + 1 FROM " + table);
+      String next = one(_connection.prepareStatement("SELECT COALESCE(MAX(id), 0) + 1 FROM " + table));
       return Integer.parseInt(next);
    }
 
@@ -404,7 +401,8 @@ public class EmbeddedSQL {
    // ================================================================
 
    static void insertProduct(EmbeddedSQL esql) throws Exception {
-      esql.query("SELECT id, name FROM CATEGORY ORDER BY id");
+      PreparedStatement categories = esql._connection.prepareStatement("SELECT id, name FROM CATEGORY ORDER BY id");
+      esql.query(categories);
 
       int categoryId = userInInt("Category id");
       String sku = userIn("SKU");
@@ -414,9 +412,18 @@ public class EmbeddedSQL {
       int reorder = userInInt("Reorder threshold");
 
       int id = esql.nextId("PRODUCT");
-      esql.update("INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) VALUES ("
-            + id + ", '" + sku + "', '" + name + "', '" + brand + "', "
-            + cost + ", " + reorder + ", " + categoryId + ")");
+      // Each ? is filled in below. The first ? is number 1.
+      PreparedStatement stmt = esql._connection.prepareStatement(
+      "INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) "
+      + "VALUES (?, ?, ?, ?, ?, ?, ?)");
+      stmt.setInt(1, id);
+      stmt.setString(2, sku);
+      stmt.setString(3, name);
+      stmt.setString(4, brand);
+      stmt.setInt(5, cost);
+      stmt.setInt(6, reorder);
+      stmt.setInt(7, categoryId);
+      esql.update(stmt);
 
       System.out.println("Product created with id " + id);
    }
@@ -433,17 +440,25 @@ public class EmbeddedSQL {
       }
 
       int id = esql.nextId("SUPPLIER");
-      esql.update("INSERT INTO SUPPLIER (id, name, contact_name, email, phone) VALUES ("
-            + id + ", '" + name + "', '" + contact + "', '" + email + "', '" + phone + "')");
+      PreparedStatement stmt = esql._connection.prepareStatement(
+            "INSERT INTO SUPPLIER (id, name, contact_name, email, phone) VALUES (?, ?, ?, ?, ?)");
+      stmt.setInt(1, id);
+      stmt.setString(2, name);
+      stmt.setString(3, contact);
+      stmt.setString(4, email);
+      stmt.setString(5, phone);
+      esql.update(stmt);
 
       System.out.println("Supplier created with id " + id);
    }
 
    static void insertPO(EmbeddedSQL esql) throws Exception {
-      esql.query("SELECT id, name FROM SUPPLIER ORDER BY id");
+      PreparedStatement suppliers = esql._connection.prepareStatement("SELECT id, name FROM SUPPLIER ORDER BY id");
+      esql.query(suppliers);
       int supplierId = userInInt("Supplier id");
 
-      esql.query("SELECT id, name, city FROM WAREHOUSE ORDER BY id");
+      PreparedStatement warehouses = esql._connection.prepareStatement("SELECT id, name, city FROM WAREHOUSE ORDER BY id");
+      esql.query(warehouses);
       int warehouseId = userInInt("Warehouse id");
 
       Date orderDate = userInDate("Order date");
@@ -456,9 +471,16 @@ public class EmbeddedSQL {
       String status = userInStatus();
 
       int id = esql.nextId("PURCHASEORDER");
-      esql.update("INSERT INTO PURCHASEORDER (id, order_date, expected_date, received_date, status, sid, wid) VALUES ("
-            + id + ", '" + orderDate + "', '" + expectedDate + "', NULL, '" + status + "', "
-            + supplierId + ", " + warehouseId + ")");
+      PreparedStatement stmt = esql._connection.prepareStatement(
+            "INSERT INTO PURCHASEORDER (id, order_date, expected_date, received_date, status, sid, wid) "
+            + "VALUES (?, ?, ?, NULL, ?, ?, ?)");
+      stmt.setInt(1, id);
+      stmt.setDate(2, orderDate);
+      stmt.setDate(3, expectedDate);
+      stmt.setString(4, status);
+      stmt.setInt(5, supplierId);
+      stmt.setInt(6, warehouseId);
+      esql.update(stmt);
 
       System.out.println("Purchase order created with id " + id);
    }
@@ -470,114 +492,140 @@ public class EmbeddedSQL {
    static void searchProducts(EmbeddedSQL esql) throws Exception {
       String word = userIn("Keyword in name, SKU, brand or category");
       String answer = userIn("Only low-stock products? (y/n)");
+      String pattern = "%" + word + "%";   // the % signs mean "contains"
 
       String sql = "SELECT p.id, p.sku, p.name, c.name AS category, p.unit_cost, "
                  + "COALESCE(SUM(s.qty_on_hand), 0) AS in_stock, p.reorder_threshold "
                  + "FROM PRODUCT p "
                  + "JOIN CATEGORY c ON p.cid = c.id "
                  + "LEFT JOIN STORAGE s ON s.pid = p.id "
-                 + "WHERE p.name ILIKE '%" + word + "%' "
-                 + "OR p.sku ILIKE '%" + word + "%' "
-                 + "OR p.brand ILIKE '%" + word + "%' "
-                 + "OR c.name ILIKE '%" + word + "%' "
+                 + "WHERE p.name ILIKE ? "
+                 + "OR p.sku ILIKE ? "
+                 + "OR p.brand ILIKE ? "
+                 + "OR c.name ILIKE ? "
                  + "GROUP BY p.id, p.sku, p.name, p.unit_cost, p.reorder_threshold, c.name ";
 
-      // Only add the low-stock filter if the user said yes
+      // adds the low-stock filter
       if (answer.equalsIgnoreCase("y")) {
          sql = sql + "HAVING COALESCE(SUM(s.qty_on_hand), 0) < p.reorder_threshold ";
       }
       sql = sql + "ORDER BY p.id";
 
-      esql.query(sql);
+      PreparedStatement stmt = esql._connection.prepareStatement(sql);
+      stmt.setString(1, pattern);
+      stmt.setString(2, pattern);
+      stmt.setString(3, pattern);
+      stmt.setString(4, pattern);
+      esql.query(stmt);
    }
 
    static void searchSuppliers(EmbeddedSQL esql) throws Exception {
       String word = userIn("Product name or SKU");
+      String pattern = "%" + word + "%";
 
-      esql.query("SELECT p.name AS product, s.name AS supplier, s.email, sp.supplier_price, sp.lead_time_days "
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT p.name AS product, s.name AS supplier, s.email, sp.supplier_price, sp.lead_time_days "
                + "FROM SUPPLIERPRODUCT sp "
                + "JOIN SUPPLIER s ON sp.sid = s.id "
                + "JOIN PRODUCT p ON sp.pid = p.id "
-               + "WHERE p.name ILIKE '%" + word + "%' OR p.sku ILIKE '%" + word + "%' "
+               + "WHERE p.name ILIKE ? OR p.sku ILIKE ? "
                + "ORDER BY p.name, sp.supplier_price");
+      stmt.setString(1, pattern);
+      stmt.setString(2, pattern);
+      esql.query(stmt);
    }
 
    static void searchPOs(EmbeddedSQL esql) throws Exception {
       String status = userIn("Status contains");
       String supplier = userIn("Supplier name contains");
 
-      esql.query("SELECT po.id, po.order_date, po.expected_date, po.status, "
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT po.id, po.order_date, po.expected_date, po.status, "
                + "s.name AS supplier, w.name AS warehouse, "
                + "COALESCE(SUM(pc.qty_ordered * pc.unit_price), 0) AS total "
                + "FROM PURCHASEORDER po "
                + "JOIN SUPPLIER s ON po.sid = s.id "
                + "JOIN WAREHOUSE w ON po.wid = w.id "
                + "LEFT JOIN POCONTAINS pc ON pc.po_id = po.id "
-               + "WHERE po.status ILIKE '%" + status + "%' AND s.name ILIKE '%" + supplier + "%' "
+               + "WHERE po.status ILIKE ? AND s.name ILIKE ? "
                + "GROUP BY po.id, po.order_date, po.expected_date, po.status, s.name, w.name "
                + "ORDER BY po.id");
+      stmt.setString(1, "%" + status + "%");
+      stmt.setString(2, "%" + supplier + "%");
+      esql.query(stmt);
    }
 
    static void searchLines(EmbeddedSQL esql) throws Exception {
       int poId = userInInt("Purchase order id");
 
-      esql.query("SELECT p.sku, p.name, pc.qty_ordered, pc.qty_received, pc.unit_price "
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT p.sku, p.name, pc.qty_ordered, pc.qty_received, pc.unit_price "
                + "FROM POCONTAINS pc "
                + "JOIN PRODUCT p ON pc.pid = p.id "
-               + "WHERE pc.po_id = " + poId + " "
+               + "WHERE pc.po_id = ? "
                + "ORDER BY p.id");
+      stmt.setInt(1, poId);
+      esql.query(stmt);
    }
 
    static void searchStock(EmbeddedSQL esql) throws Exception {
       String warehouse = userIn("Warehouse name contains");
 
-      esql.query("SELECT w.name AS warehouse, p.name AS product, s.aisle, s.shelf, s.qty_on_hand "
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT w.name AS warehouse, p.name AS product, s.aisle, s.shelf, s.qty_on_hand "
                + "FROM STORAGE s "
                + "JOIN WAREHOUSE w ON s.wid = w.id "
                + "JOIN PRODUCT p ON s.pid = p.id "
-               + "WHERE w.name ILIKE '%" + warehouse + "%' "
+               + "WHERE w.name ILIKE ? "
                + "ORDER BY w.id, p.id");
+      stmt.setString(1, "%" + warehouse + "%");
+      esql.query(stmt);
    }
 
    // ================================================================
    // 3. UPDATE
    // ================================================================
 
-   // types[] says what kind of value each column holds:
    //   's' = text, 'i' = number, 'd' = date, 't' = status
    static void updateField(EmbeddedSQL esql, String table, String[] cols, char[] types) throws Exception {
       int id = userInInt("Id of the record to update");
 
-      if (esql.one("SELECT 1 FROM " + table + " WHERE id = " + id) == null) {
+      PreparedStatement check = esql._connection.prepareStatement("SELECT 1 FROM " + table + " WHERE id = ?");
+      check.setInt(1, id);
+      if (esql.one(check) == null) {
          System.out.println("No record with that id.");
          return;
       }
 
       // Show the current record and the list of columns
-      esql.query("SELECT * FROM " + table + " WHERE id = " + id);
+      PreparedStatement show = esql._connection.prepareStatement("SELECT * FROM " + table + " WHERE id = ?");
+      show.setInt(1, id);
+      esql.query(show);
       for (int i = 0; i < cols.length; i++) {
          System.out.println("\t" + (i + 1) + ". " + cols[i]);
       }
 
-      int choice = userInInt("Field number to change") - 1;   // -1 because arrays start at 0
+      int choice = userInInt("Field number to change") - 1;
       if (choice < 0 || choice >= cols.length) {
          System.out.println("Invalid field number.");
          return;
       }
 
-      // Numbers go in as-is. Text, dates and statuses need quotes around them.
-      String newValue;
+      // table and cols[] are fixed names written in this program (not user input), so
+      // they can be part of the sql. Only the new value and the id are filled in with ?.
+      PreparedStatement stmt = esql._connection.prepareStatement(
+            "UPDATE " + table + " SET " + cols[choice] + " = ? WHERE id = ?");
       if (types[choice] == 'i') {
-         newValue = "" + userInInt("New value");
+         stmt.setInt(1, userInInt("New value"));
       } else if (types[choice] == 'd') {
-         newValue = "'" + userInDate("New date") + "'";
+         stmt.setDate(1, userInDate("New date"));
       } else if (types[choice] == 't') {
-         newValue = "'" + userInStatus() + "'";
+         stmt.setString(1, userInStatus());
       } else {
-         newValue = "'" + userIn("New value") + "'";
+         stmt.setString(1, userIn("New value"));
       }
-
-      esql.update("UPDATE " + table + " SET " + cols[choice] + " = " + newValue + " WHERE id = " + id);
+      stmt.setInt(2, id);
+      esql.update(stmt);
       System.out.println("Record updated.");
    }
 
@@ -588,7 +636,9 @@ public class EmbeddedSQL {
    static void deleteById(EmbeddedSQL esql, String table) throws Exception {
       int id = userInInt("Id of the record to delete");
 
-      int rowsDeleted = esql.update("DELETE FROM " + table + " WHERE id = " + id);
+      PreparedStatement stmt = esql._connection.prepareStatement("DELETE FROM " + table + " WHERE id = ?");
+      stmt.setInt(1, id);
+      int rowsDeleted = esql.update(stmt);
       if (rowsDeleted == 0) {
          System.out.println("No record with that id.");
       } else {
@@ -601,7 +651,9 @@ public class EmbeddedSQL {
    static void deletePO(EmbeddedSQL esql) throws Exception {
       int id = userInInt("Purchase order id to delete");
 
-      String status = esql.one("SELECT status FROM PURCHASEORDER WHERE id = " + id);
+      PreparedStatement find = esql._connection.prepareStatement("SELECT status FROM PURCHASEORDER WHERE id = ?");
+      find.setInt(1, id);
+      String status = esql.one(find);
       if (status == null) {
          System.out.println("No order with that id.");
          return;
@@ -613,8 +665,13 @@ public class EmbeddedSQL {
 
       esql._connection.setAutoCommit(false);
       try {
-         esql.update("DELETE FROM POCONTAINS WHERE po_id = " + id);
-         esql.update("DELETE FROM PURCHASEORDER WHERE id = " + id);
+         PreparedStatement deleteLines = esql._connection.prepareStatement("DELETE FROM POCONTAINS WHERE po_id = ?");
+         deleteLines.setInt(1, id);
+         esql.update(deleteLines);
+
+         PreparedStatement deleteOrder = esql._connection.prepareStatement("DELETE FROM PURCHASEORDER WHERE id = ?");
+         deleteOrder.setInt(1, id);
+         esql.update(deleteOrder);
          esql._connection.commit();
          System.out.println("Order and its line items deleted.");
       } catch (SQLException ex) {
