@@ -24,7 +24,6 @@ INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) VA
 INSERT INTO PRODUCT (id, sku, name, brand, unit_cost, reorder_threshold, cid) VALUES
     (405, 'XX-0001', 'Bad Cost Product', 'Acme', -5, 10, 1);
     
-
 INSERT INTO SUPPLIERPRODUCT (sid, pid, supplier_price, lead_time_days) VALUES
     (501, 401, 4, 7),
     (502, 401, 5, 5),
