@@ -95,39 +95,41 @@ public class EmbeddedSQL {
     * @return the number of rows returned
     * @throws java.sql.SQLException when failed to execute the query
     */
-   public int executeQuery (String query) throws SQLException {
-      // creates a statement object
-      Statement stmt = this._connection.createStatement ();
 
-      // issues the query instruction
-      ResultSet rs = stmt.executeQuery (query);
+   //                   NO LONGER USED
+   // public int executeQuery (String query) throws SQLException {
+   //    // creates a statement object
+   //    Statement stmt = this._connection.createStatement ();
 
-      /*
-       ** obtains the metadata object for the returned result set.  The metadata
-       ** contains row and column info.
-       */
-      ResultSetMetaData rsmd = rs.getMetaData ();
-      int numCol = rsmd.getColumnCount ();
-      int rowCount = 0;
+   //    // issues the query instruction
+   //    ResultSet rs = stmt.executeQuery (query);
 
-      // iterates through the result set and output them to standard out.
-      boolean outputHeader = true;
-      while (rs.next()){
-	 if(outputHeader){
-	    for(int i = 1; i <= numCol; i++){
-		System.out.print(rsmd.getColumnName(i) + "\t");
-	    }
-	    System.out.println();
-	    outputHeader = false;
-	 }
-         for (int i=1; i<=numCol; ++i)
-            System.out.print (rs.getString (i) + "\t");
-         System.out.println ();
-         ++rowCount;
-      }//end while
-      stmt.close ();
-      return rowCount;
-   }//end executeQuery
+   //    /*
+   //     ** obtains the metadata object for the returned result set.  The metadata
+   //     ** contains row and column info.
+   //     */
+   //    ResultSetMetaData rsmd = rs.getMetaData ();
+   //    int numCol = rsmd.getColumnCount ();
+   //    int rowCount = 0;
+
+   //    // iterates through the result set and output them to standard out.
+   //    boolean outputHeader = true;
+   //    while (rs.next()){
+	//  if(outputHeader){
+	//     for(int i = 1; i <= numCol; i++){
+	// 	System.out.print(rsmd.getColumnName(i) + "\t");
+	//     }
+	//     System.out.println();
+	//     outputHeader = false;
+	//  }
+   //       for (int i=1; i<=numCol; ++i)
+   //          System.out.print (rs.getString (i) + "\t");
+   //       System.out.println ();
+   //       ++rowCount;
+   //    }//end while
+   //    stmt.close ();
+   //    return rowCount;
+   // }//end executeQuery
 
    /**
     * Method to close the physical connection if it is open.
@@ -276,31 +278,49 @@ public class EmbeddedSQL {
 
    // Runs a SELECT and prints the results. Returns how many rows were found.
    public int query(String sql) throws SQLException {
-      Statement stmt = _connection.createStatement();
-      ResultSet rs = stmt.executeQuery(sql);
+   Statement stmt = _connection.createStatement();
+   ResultSet rs = stmt.executeQuery(sql);
 
-      // Print the column names
-      ResultSetMetaData meta = rs.getMetaData();
-      int numCols = meta.getColumnCount();
+   ResultSetMetaData meta = rs.getMetaData();
+   int numCols = meta.getColumnCount();
+
+   // Print the column names
+   for (int i = 1; i <= numCols; i++) {
+      String text = meta.getColumnName(i);
+      while (text.length() < 25) { // adds space between column names
+         text = text + " ";
+      }
+      System.out.print(text);
+   }
+   System.out.println();
+
+   // Print a line of dashes under the header
+   for (int i = 1; i <= numCols * 25; i++) {
+      System.out.print("-");
+   }
+   System.out.println();
+
+   // Print each row
+   int rowCount = 0;
+   while (rs.next()) {
       for (int i = 1; i <= numCols; i++) {
-         System.out.print(meta.getColumnName(i) + "\t");
+         String text = rs.getString(i);
+         if (text == null) {
+            text = "NULL";
+         }
+         while (text.length() < 25) { // adds space between entries
+            text = text + " ";
+         }
+         System.out.print(text);
       }
       System.out.println();
-
-      // Print each row
-      int rowCount = 0;
-      while (rs.next()) {
-         for (int i = 1; i <= numCols; i++) {
-            System.out.print(rs.getString(i) + "\t");
-         }
-         System.out.println();
-         rowCount++;
-      }
-      System.out.println("(" + rowCount + " row(s))");
-
-      stmt.close();
-      return rowCount;
+      rowCount++;
    }
+   System.out.println("(" + rowCount + " row(s))");
+
+   stmt.close();
+   return rowCount;
+}
 
    // Runs a SELECT and returns the first column of the first row (null if no rows).
    public String one(String sql) throws SQLException {

@@ -1,0 +1,11 @@
+
+\copy CATEGORY        FROM 'category.csv'        WITH (FORMAT csv, HEADER true)
+\copy SUPPLIER        FROM 'supplier.csv'        WITH (FORMAT csv, HEADER true)
+\copy WAREHOUSE       FROM 'warehouse.csv'       WITH (FORMAT csv, HEADER true)
+\copy PRODUCT         FROM 'product.csv'         WITH (FORMAT csv, HEADER true)
+\copy SUPPLIERPRODUCT FROM 'supplierproduct.csv' WITH (FORMAT csv, HEADER true)
+\copy PURCHASEORDER   FROM 'purchaseorder.csv'   WITH (FORMAT csv, HEADER true)
+\copy POCONTAINS      FROM 'pocontains.csv'      WITH (FORMAT csv, HEADER true)
+\copy STORAGE         FROM 'storage.csv'         WITH (FORMAT csv, HEADER true)
+\copy STOCKAUDIT      FROM 'stockaudit.csv'      WITH (FORMAT csv, HEADER true)
+\copy AUDITCOUNT      FROM 'auditcount.csv'      WITH (FORMAT csv, HEADER true)

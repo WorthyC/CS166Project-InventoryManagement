@@ -1,0 +1,11 @@
+id,name,description
+1,Circuit Boards,Bare and assembled PCBs
+2,Microcontrollers,Chips and sensor modules
+3,Sensors,"Temperature, motion and light sensors"
+4,Connectors,"Headers, jacks and terminals"
+5,Resistors,Fixed and variable resistors
+6,Capacitors,Ceramic and electrolytic capacitors
+7,Power Supplies,Regulators and adapters
+8,Cables,"Wires, ribbons and cords"
+9,Packaging,"Bags, boxes and labels"
+10,Tools,Soldering and test equipment

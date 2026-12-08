@@ -12,8 +12,12 @@ cs166_db_status
 echo "creating tables ..."
 cs166_psql $DB_NAME < createTables.sql
 
-echo "loading sample data ..."
-cs166_psql $DB_NAME < sampleData.sql
+# Un/comment below to run/stop sample data 
+# echo "loading sample data ..."
+# cs166_psql $DB_NAME < sampleData.sql
+
+echo "loading data ..."
+cs166_psql $DB_NAME < loadData.sql
 
 # Only needed if you add large .csv/.dat files for the indexing analysis:
 # cp -a *.dat $PGDATA/
