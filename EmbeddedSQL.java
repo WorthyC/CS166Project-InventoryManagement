@@ -221,12 +221,14 @@ public class EmbeddedSQL {
       System.out.println("1. Product");
       System.out.println("2. Supplier");
       System.out.println("3. Purchase order");
+      System.out.println("4. Add line items to Order");
       System.out.println("0. < Back");
 
       switch (readChoice()) {
          case 1: insertProduct(esql); break;
          case 2: insertSupplier(esql); break;
          case 3: insertPO(esql); break;
+         case 4: insertItem(esql); break;
          case 0: break;
          default: System.out.println("Unrecognized choice!"); break;
       }
@@ -567,6 +569,43 @@ public class EmbeddedSQL {
       esql.update(stmt);
 
       System.out.println("Purchase order created with id " + id);
+   }
+
+   static void insertItem(EmbeddedSQL esql) throws Exception {
+      int poId = userInInt("Purchase order id");
+
+      PreparedStatement find = esql._connection.prepareStatement("SELECT 1 FROM PURCHASEORDER WHERE id = ?");
+      find.setInt(1, poId);
+      if (esql.one(find) == null) {
+         System.out.println("No such order.");
+         return;
+      }
+
+      // Show the products this order's supplier sells
+      PreparedStatement products = esql._connection.prepareStatement(
+            "SELECT pid, supplier_price FROM SUPPLIERPRODUCT "
+            + "WHERE sid = (SELECT sid FROM PURCHASEORDER WHERE id = ?)");
+      products.setInt(1, poId);
+      esql.query(products);
+
+      int productId = userInInt("Product id");
+      int quantity = userInInt("Quantity ordered");
+      int price = userInInt("Unit price");
+      if (quantity == 0) {
+         System.out.println("Quantity must be at least 1.");
+         return;
+      }
+
+      PreparedStatement stmt = esql._connection.prepareStatement(
+            "INSERT INTO POCONTAINS (po_id, pid, qty_ordered, qty_received, unit_price) "
+            + "VALUES (?, ?, ?, 0, ?)");
+      stmt.setInt(1, poId);
+      stmt.setInt(2, productId);
+      stmt.setInt(3, quantity);
+      stmt.setInt(4, price);
+      esql.update(stmt);
+
+      System.out.println("Line item added.");
    }
 
    // ================================================================
