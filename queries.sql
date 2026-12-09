@@ -34,7 +34,7 @@ GROUP BY s.id, s.name
 ORDER BY total_spend DESC
 LIMIT 5;
 
--- (audit): per warehouse, how many audit counts disagreed with the system quantity, and the net difference in units
+-- (audit): per warehouse, how many audit counts mismatch with the system quantity, and the net difference in units
 SELECT w.name AS warehouse, COUNT(*) AS total_mismatch, SUM(ac.counted_qty - ac.system_qty) AS difference_in_stock
 FROM STOCKAUDIT sa
 JOIN WAREHOUSE w ON w.id = sa.wid

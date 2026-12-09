@@ -171,49 +171,25 @@ public class EmbeddedSQL {
          String user = args[2];
          esql = new EmbeddedSQL (dbname, dbport, user, "");
 
+         // Main Menu
          boolean keepon = true;
          while(keepon) {
-            // These are sample SQL statements
-            System.out.println("MAIN MENU");
+            System.out.println("\n\nMAIN MENU");
             System.out.println("---------");
-            System.out.println("1. Insert: Product");
-            System.out.println("2. Insert: Supplier");
-            System.out.println("3. Insert: Purchase order");
-            System.out.println("4. Search: Products (keyword / low stock)");
-            System.out.println("5. Search: Suppliers of a product");
-            System.out.println("6. Search: Purchase orders");
-            System.out.println("7. Search: Line items of an order");
-            System.out.println("8. Search: Stock by warehouse");
-            System.out.println("9. Update: Product");
-            System.out.println("10. Update: Supplier");
-            System.out.println("11. Update: Purchase order");
-            System.out.println("12. Delete: Product");
-            System.out.println("13. Delete: Supplier");
-            System.out.println("14. Delete: Purchase order");
+            System.out.println("1. Insert");
+            System.out.println("2. Search");
+            System.out.println("3. Update");
+            System.out.println("4. Delete");
+            System.out.println("5. Reports");
             System.out.println("0. < EXIT");
 
             try {
                switch (readChoice()){
-                  case 1: insertProduct(esql); break;
-                  case 2: insertSupplier(esql); break;
-                  case 3: insertPO(esql); break;
-                  case 4: searchProducts(esql); break;
-                  case 5: searchSuppliers(esql); break;
-                  case 6: searchPOs(esql); break;
-                  case 7: searchLines(esql); break;
-                  case 8: searchStock(esql); break;
-                  case 9: updateField(esql, "PRODUCT",
-                              new String[] {"sku", "name", "brand", "unit_cost", "reorder_threshold", "cid"},
-                              new char[] {'s', 's', 's', 'i', 'i', 'i'}); break;
-                  case 10: updateField(esql, "SUPPLIER",
-                              new String[] {"name", "contact_name", "email", "phone"},
-                              new char[] {'s', 's', 's', 's'}); break;
-                  case 11: updateField(esql, "PURCHASEORDER",
-                              new String[] {"expected_date", "received_date", "status"},
-                              new char[] {'d', 'd', 't'}); break;
-                  case 12: deleteById(esql, "PRODUCT"); break;
-                  case 13: deleteById(esql, "SUPPLIER"); break;
-                  case 14: deletePO(esql); break;
+                  case 1: insertMenu(esql); break;
+                  case 2: searchMenu(esql); break;
+                  case 3: updateMenu(esql); break;
+                  case 4: deleteMenu(esql); break;
+                  case 5: reportsMenu(esql); break;
                   case 0: keepon = false; break;
                   default : System.out.println("Unrecognized choice!"); break;
                }//end switch
@@ -221,6 +197,7 @@ public class EmbeddedSQL {
                System.out.println("Database error: " + e.getMessage());
             }
          }//end while
+
       }catch(Exception e) {
          System.err.println (e.getMessage ());
       }finally{
@@ -236,6 +213,113 @@ public class EmbeddedSQL {
          }//end try
       }//end try
    }//end main
+
+   // Insert Menu
+   static void insertMenu(EmbeddedSQL esql) throws Exception {
+      System.out.println("\n\nINSERT");
+      System.out.println("------");
+      System.out.println("1. Product");
+      System.out.println("2. Supplier");
+      System.out.println("3. Purchase order");
+      System.out.println("0. < Back");
+
+      switch (readChoice()) {
+         case 1: insertProduct(esql); break;
+         case 2: insertSupplier(esql); break;
+         case 3: insertPO(esql); break;
+         case 0: break;
+         default: System.out.println("Unrecognized choice!"); break;
+      }
+   }
+
+   // Search Menu
+   static void searchMenu(EmbeddedSQL esql) throws Exception {
+      System.out.println("\n\nSEARCH");
+      System.out.println("------");
+      System.out.println("1. Products (keyword / low stock)");
+      System.out.println("2. Suppliers of a product");
+      System.out.println("3. Purchase orders");
+      System.out.println("4. Line items of an order");
+      System.out.println("5. Stock by warehouse");
+      System.out.println("0. < Back");
+
+      switch (readChoice()) {
+         case 1: searchProducts(esql); break;
+         case 2: searchSuppliers(esql); break;
+         case 3: searchPOs(esql); break;
+         case 4: searchLines(esql); break;
+         case 5: searchStock(esql); break;
+         case 0: break;
+         default: System.out.println("Unrecognized choice!"); break;
+      }
+   }
+
+   // Update Menu
+   static void updateMenu(EmbeddedSQL esql) throws Exception {
+      System.out.println("\n\nUPDATE");
+      System.out.println("------");
+      System.out.println("1. Product");
+      System.out.println("2. Supplier");
+      System.out.println("3. Purchase order");
+      System.out.println("0. < Back");
+
+      switch (readChoice()) {
+         case 1: updateField(esql, "PRODUCT",
+                     new String[] {"sku", "name", "brand", "unit_cost", "reorder_threshold", "cid"},
+                     new char[] {'s', 's', 's', 'i', 'i', 'i'}); break;
+         case 2: updateField(esql, "SUPPLIER",
+                     new String[] {"name", "contact_name", "email", "phone"},
+                     new char[] {'s', 's', 's', 's'}); break;
+         case 3: updateField(esql, "PURCHASEORDER",
+                     new String[] {"expected_date", "received_date", "status"},
+                     new char[] {'d', 'd', 't'}); break;
+         case 0: break;
+         default: System.out.println("Unrecognized choice!"); break;
+      }
+   }
+
+   // Delete Menu
+   static void deleteMenu(EmbeddedSQL esql) throws Exception {
+      System.out.println("\n\nDELETE");
+      System.out.println("------");
+      System.out.println("1. Product");
+      System.out.println("2. Supplier");
+      System.out.println("3. Purchase order");
+      System.out.println("0. < Back");
+
+      switch (readChoice()) {
+         case 1: deleteById(esql, "PRODUCT"); break;
+         case 2: deleteById(esql, "SUPPLIER"); break;
+         case 3: deletePO(esql); break;
+         case 0: break;
+         default: System.out.println("Unrecognized choice!"); break;
+      }
+   }
+
+   // SQL Reports Menu
+   static void reportsMenu(EmbeddedSQL esql) throws Exception {
+      System.out.println("\n\nREPORTS");
+      System.out.println("-------");
+      System.out.println("1. Open purchase orders");
+      System.out.println("2. Stock totals by warehouse");
+      System.out.println("3. Products below reorder threshold");
+      System.out.println("4. Orders received in full");
+      System.out.println("5. Top 5 suppliers by spend");
+      System.out.println("6. Audit mismatches by warehouse");
+      System.out.println("0. < Back");
+
+      switch (readChoice()) {
+         case 1: reportOpenOrders(esql); break;
+         case 2: reportWarehouseStock(esql); break;
+         case 3: reportLowStock(esql); break;
+         case 4: reportReceivedInFull(esql); break;
+         case 5: reportTopSuppliers(esql); break;
+         case 6: reportAuditMismatches(esql); break;
+         case 0: break;
+         default: System.out.println("Unrecognized choice!"); break;
+      }
+   }
+
    
    public static void Greeting(){
       System.out.println(
@@ -680,6 +764,79 @@ public class EmbeddedSQL {
       } finally {
          esql._connection.setAutoCommit(true);
       }
+   }
+
+   // ================================================================
+   // 4. SQL REPORTS
+   // ================================================================
+
+   // (join) open purchase orders with their supplier and warehouse
+   static void reportOpenOrders(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT po.id, po.order_date, po.status, s.name AS supplier, w.name AS warehouse "
+               + "FROM PURCHASEORDER po "
+               + "JOIN SUPPLIER s ON s.id = po.sid "
+               + "JOIN WAREHOUSE w ON w.id = po.wid "
+               + "WHERE po.status IN ('Pending', 'Ordered') "
+               + "ORDER BY po.order_date");
+      esql.query(stmt);
+   }
+
+   // (aggregate) number of products and total units stored in each warehouse
+   static void reportWarehouseStock(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT w.name AS warehouse, COUNT(*) AS products_stored, SUM(s.qty_on_hand) AS total_units "
+               + "FROM WAREHOUSE w "
+               + "JOIN STORAGE s ON s.wid = w.id "
+               + "GROUP BY w.id, w.name");
+      esql.query(stmt);
+   }
+
+   // (subquery) products whose total stock is below their reorder threshold
+   static void reportLowStock(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT id, sku, name, reorder_threshold "
+               + "FROM PRODUCT "
+               + "WHERE reorder_threshold > (SELECT SUM(qty_on_hand) FROM STORAGE WHERE STORAGE.pid = PRODUCT.id) "
+               + "ORDER BY id "
+               + "LIMIT 100");
+      esql.query(stmt);
+   }
+
+   // (all related records) purchase orders where every line item was received in full
+   static void reportReceivedInFull(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT id, order_date, status "
+               + "FROM PURCHASEORDER po "
+               + "WHERE NOT EXISTS (SELECT 1 FROM POCONTAINS WHERE po_id = po.id AND qty_received < qty_ordered) "
+               + "ORDER BY id");
+      esql.query(stmt);
+   }
+
+   // (ranking) top 5 suppliers by total value ordered
+   static void reportTopSuppliers(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT s.name AS supplier, SUM(pc.qty_ordered * pc.unit_price) AS total_spend "
+               + "FROM SUPPLIER s "
+               + "JOIN PURCHASEORDER po ON po.sid = s.id "
+               + "JOIN POCONTAINS pc ON pc.po_id = po.id "
+               + "GROUP BY s.id, s.name "
+               + "ORDER BY total_spend DESC "
+               + "LIMIT 5");
+      esql.query(stmt);
+   }
+
+   // (audit) per warehouse: audit counts that mismatch with the system quantity, and the difference in stock
+   static void reportAuditMismatches(EmbeddedSQL esql) throws Exception {
+      PreparedStatement stmt = esql._connection.prepareStatement(
+                 "SELECT w.name AS warehouse, COUNT(*) AS total_mismatch, SUM(ac.counted_qty - ac.system_qty) AS difference_in_stock "
+               + "FROM STOCKAUDIT sa "
+               + "JOIN WAREHOUSE w ON w.id = sa.wid "
+               + "JOIN AUDITCOUNT ac ON ac.a_id = sa.id "
+               + "WHERE NOT (ac.counted_qty = ac.system_qty) "
+               + "GROUP BY w.id, w.name "
+               + "ORDER BY total_mismatch DESC");
+      esql.query(stmt);
    }
 
 }//end EmbeddedSQL
