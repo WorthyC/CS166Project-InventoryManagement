@@ -1,3 +1,7 @@
+DROP INDEX IF EXISTS idx_po_status;
+DROP INDEX IF EXISTS idx_storage_wid;
+DROP INDEX IF EXISTS idx_po_sid;
+
 -- Indexes for Performance Analysis
 -- Each one is on a column that a query filters or joins on and that no primary key starts with.
 
