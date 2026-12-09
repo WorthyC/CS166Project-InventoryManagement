@@ -2,7 +2,7 @@
 
 Team: Chris Whall, Kevin Abraham
 
-A text-menu Java application (JDBC) on a PostgreSQL database that keeps track of products, suppliers, warehouses, purchase orders, stock levels and stock audits.
+A text-based Java application (JDBC) on a PostgreSQL database that keeps track of products, suppliers, warehouses, purchase orders, stock levels and stock audits.
 
 ## Overview
 
@@ -15,7 +15,15 @@ The system tracks inventory and stock in warehouses and similar places that hous
 Six entities and eight relationships (ER model from Phase 1):
 
 - **Entities:** Product, Category, Supplier, Warehouse, PurchaseOrder, StockAudit
-- **Relationships:** Category classifies Product (1:N); Supplier supplies Product (M:N); Product is stored in Warehouse (M:N); Supplier receives PurchaseOrder (1:N); PurchaseOrder contains Product (M:N); Warehouse receives PurchaseOrder (1:N); Warehouse hosts StockAudit (1:N); StockAudit counts Product (M:N)
+- **Relationships:**
+  - Category classifies Product (1:N)
+  - Supplier supplies Product (M:N)
+  - Product is stored in Warehouse (M:N)
+  - Supplier receives PurchaseOrder (1:N)
+  - PurchaseOrder contains Product (M:N)
+  - Warehouse receives PurchaseOrder (1:N)
+  - Warehouse hosts StockAudit (1:N)
+  - StockAudit counts Product (M:N)
 
 In PostgreSQL these become ten tables: `CATEGORY`, `PRODUCT`, `SUPPLIER`, `WAREHOUSE`, `PURCHASEORDER`, `STOCKAUDIT`, and the relationship tables `SUPPLIERPRODUCT`, `STORAGE`, `POCONTAINS` and `AUDITCOUNT`.
 
@@ -41,12 +49,14 @@ In PostgreSQL these become ten tables: `CATEGORY`, `PRODUCT`, `SUPPLIER`, `WAREH
 | `createTables.sql` | Drops and recreates all tables with keys and constraints |
 | `loadData.sql` | Loads the CSV files from the `data/` folder |
 | `data/*.csv` | Data for all 10 tables |
-| `createPostgreDB.sh` | Creates the database, tables and loads the data (`--with-tests` also runs `invalidTests.sql`) |
-| `invalidTests.sql` | 13 statements that are expected to fail, showing the integrity constraints working |
+| `sampleData.sql` | Small hand-written data set (optional alternative to the CSV files) |
+| `createPostgreDB.sh` | Creates the database and tables and loads the data (`--with-tests` also runs `invalidTests.sql`) |
+| `invalidTests.sql` | 13 tests that are expected to fail, showing the integrity constraints working |
 | `EmbeddedSQL.java` | The application |
 | `compile.sh` | Compiles and runs the application |
-| `queries.sql` | The SQL queries |
-| `create-indexes.sql`, `measure.sh`, `explain.sh` | Indexing and performance analysis (times and `EXPLAIN ANALYZE` plans of `queries.sql`) |
+| `queries.sql` | The six report queries (see below) |
+| `create-indexes.sql` | Index definitions used in the performance analysis |
+| `measure.sh` | Runs every query in `queries.sql` with `EXPLAIN ANALYZE` without and then with the indexes and prints the plans and times |
 | `startPostgreSQL.sh`, `stopPostgreDB.sh` | Start and stop the PostgreSQL server |
 
 ## Setup and run
@@ -75,21 +85,42 @@ Run everything from the project folder (the one that contains `data/`), on the C
 
 ## Using the application
 
-The main menu offers:
+The application is a numbered text menu. Type the number of an option and press Enter.
 
 - **Insert:** product, supplier, purchase order
 - **Search:** products (keyword or low stock), suppliers of a product, purchase orders, line items of an order, stock by warehouse
 - **Update:** product, supplier, purchase order
 - **Delete:** product, supplier, purchase order
 
-All user input goes through `PreparedStatement`. Invalid input is re-requested, and database errors (duplicates, missing references, referenced records) are reported without crashing the program. Deleting a purchase order removes its line items in a single transaction and is refused once the order has been received.
+Menus list the available categories, suppliers and warehouses before asking for an id. Required fields, whole numbers, dates (`YYYY-MM-DD`) and order statuses are checked, and invalid input is asked for again.
+
+All user input goes through `PreparedStatement`. Database errors (duplicates, missing references, referenced records) are reported without crashing the program. Deleting a purchase order removes its line items in a single transaction and is refused once the order has been received.
+
+## Reports (`queries.sql`)
+
+| # | Kind | Question answered |
+|---|---|---|
+| 1 | Multi-table join | Which open (Pending/Ordered) purchase orders exist, with their supplier and warehouse? |
+| 2 | Aggregate | How many products and how many total units does each warehouse store? |
+| 3 | Subquery | Which products have total stock below their reorder threshold? |
+| 4 | All related records (`NOT EXISTS`) | Which purchase orders had every line item received in full? |
+| 5 | Ranking | Which 5 suppliers have the highest total value ordered? |
+| 6 | Audit | Per warehouse, how many audit counts disagreed with the system quantity, and by how many units in total? |
+
+Run them against the database with:
+
+```
+cs166_psql ProjectInv < queries.sql
+```
 
 ## Indexing and performance analysis
 
-With the CSV files already loaded, run:
+Start PostgreSQL, then run:
 
 ```
-source measure.sh     # query times without and with indexes
+source measure.sh
 ```
 
-The indexes are defined in `create-indexes.sql`, and the queries timed are the ones in `queries.sql`.
+`measure.sh` reloads the tables and data, runs each query in `queries.sql` with `EXPLAIN ANALYZE` without indexes, creates the indexes from `create-indexes.sql`, and runs the queries again. The execution plans and the execution time of each query, before and after indexing, are printed to the terminal.
+
+Results (indexes created, plans, times before and after, and trade-offs) are written up in the final report.
