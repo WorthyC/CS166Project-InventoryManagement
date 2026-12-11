@@ -423,7 +423,7 @@ public class EmbeddedSQL {
       return Integer.parseInt(next);
    }
 
-   // Shows a prompt, then reads one line. Keeps asking until it's not empty.
+   // User input function.
    static String userIn(String label) throws IOException {
       while (true) {
          System.out.println("\t" + label);   // println puts the answer on the next line
@@ -440,7 +440,7 @@ public class EmbeddedSQL {
       }
    }
 
-   // Reads a whole number that is 0 or more.
+   // User input function, for whole numbers.
    static int userInInt(String label) throws IOException {
       while (true) {
          String text = userIn(label);
@@ -450,7 +450,7 @@ public class EmbeddedSQL {
                return number;
             }
          } catch (NumberFormatException ex) {
-            // not a number, so we fall through to the message below
+            // not a number, so we show the message below
          }
          System.out.println("\tEnter a whole number >= 0.");
       }
@@ -474,7 +474,7 @@ public class EmbeddedSQL {
       while (true) {
          String text = userIn("Status (Pending / Ordered / Partially Received / Received / Cancelled)");
          for (int i = 0; i < STATUS.length; i++) {
-            if (STATUS[i].equalsIgnoreCase(text)) {
+            if (STATUS[i].equalsIgnoreCase(text)) { // Checks if user inputted a valid status 
                return STATUS[i];
             }
          }
@@ -615,7 +615,7 @@ public class EmbeddedSQL {
    static void searchProducts(EmbeddedSQL esql) throws Exception {
       String word = userIn("Keyword in name, SKU, brand or category");
       String answer = userIn("Only low-stock products? (y/n)");
-      String pattern = "%" + word + "%";   // the % signs mean "contains"
+      String pattern = "%" + word + "%";
 
       String sql = "SELECT p.id, p.sku, p.name, c.name AS category, p.unit_cost, "
                  + "COALESCE(SUM(s.qty_on_hand), 0) AS in_stock, p.reorder_threshold "
@@ -734,8 +734,6 @@ public class EmbeddedSQL {
          return;
       }
 
-      // table and cols[] are fixed names written in this program (not user input), so
-      // they can be part of the sql. Only the new value and the id are filled in with ?.
       PreparedStatement stmt = esql._connection.prepareStatement(
             "UPDATE " + table + " SET " + cols[choice] + " = ? WHERE id = ?");
       if (types[choice] == 'i') {
@@ -770,7 +768,7 @@ public class EmbeddedSQL {
    }
 
    // Line items must be deleted before the order. Auto-commit is turned off so
-   // both deletes succeed together, or neither happens.
+   // both delete together, or neither happens.
    static void deletePO(EmbeddedSQL esql) throws Exception {
       int id = userInInt("Purchase order id to delete");
 
