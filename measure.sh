@@ -1,6 +1,7 @@
 #!/bin/bash
 cs166_psql ProjectInv < createTables.sql
 cs166_psql ProjectInv < loadData.sql
+psql -h localhost -p $PGPORT ProjectInv -c "ANALYZE;"
 sleep 5
 
 # The two queries used for the EXPLAIN ANALYZE comparison (Query 1 and Query 2 in queries.sql)
