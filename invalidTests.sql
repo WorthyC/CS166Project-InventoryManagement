@@ -42,6 +42,7 @@ VALUES (505, 'No Email Co', NULL, NULL, NULL);
 \echo '9. FOREIGN KEY violation on DELETE: product still referenced'
 DELETE FROM PRODUCT WHERE id = 401;
 
+\echo ' '
 \echo '10. FOREIGN KEY violation on DELETE: supplier still referenced'
 DELETE FROM SUPPLIER WHERE id = 502;
 
