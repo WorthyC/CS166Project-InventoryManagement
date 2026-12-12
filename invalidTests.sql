@@ -21,7 +21,7 @@ VALUES (401, 'DUP-0001', 'Duplicate Id', 'Acme', 5, 10, 1);
 \echo ' '
 \echo '5. PRIMARY KEY violation: duplicate (pid, wid) in STORAGE'
 INSERT INTO STORAGE (pid, wid, aisle, shelf, qty_on_hand)
-VALUES (401, 1, 'Z', '9', 10);
+VALUES (401, 3, 'Z', '9', 10);
 
 \echo ' '
 \echo '6. FOREIGN KEY violation: product references nonexistent category'
