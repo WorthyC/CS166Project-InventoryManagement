@@ -72,6 +72,7 @@ Run everything from the project folder (the one that contains `data/`), on the C
    source createPostgreDB.sh
    ```
    Add `--with-tests` to also run the invalid-data tests. Errors printed by those tests are expected.
+
 3. Compile and run the application:
    ```
    source compile.sh
